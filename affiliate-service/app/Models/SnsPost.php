@@ -269,6 +269,19 @@ class SnsPost extends Model
     /**
      * TikTokアプリの「リンクをコピー」で出る短縮URLか。
      */
+    /**
+     * Instagramアプリの「リンクをコピー」で出る共有用の短縮URL（instagram.com/share/〜）か。
+     * 開くと /p/〜 や /reel/〜 の投稿ページに転送される。
+     */
+    public static function isInstagramShareUrl(string $url): bool
+    {
+        $host = strtolower(parse_url(trim($url), PHP_URL_HOST) ?? '');
+        $path = parse_url(trim($url), PHP_URL_PATH) ?? '';
+
+        return in_array($host, ['instagram.com', 'www.instagram.com', 'm.instagram.com'], true)
+            && str_starts_with($path, '/share/');
+    }
+
     public static function isTiktokShortUrl(string $url): bool
     {
         $host = strtolower(parse_url(trim($url), PHP_URL_HOST) ?? '');
@@ -307,6 +320,14 @@ class SnsPost extends Model
             $resolved = self::resolveRedirect($url);
             if (!$resolved) {
                 return 'TikTokのリンクを確認できませんでした。動画ページのURL（tiktok.com/@…/video/…）を貼ってください。';
+            }
+            $url = $resolved;
+        }
+
+        if (self::isInstagramShareUrl($url)) {
+            $resolved = self::resolveRedirect($url);
+            if (!$resolved || self::isInstagramShareUrl($resolved)) {
+                return 'Instagramのリンクを確認できませんでした。投稿ページのURL（instagram.com/p/… または /reel/…）を貼ってください。';
             }
             $url = $resolved;
         }
